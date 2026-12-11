@@ -292,6 +292,8 @@ export function $type(
 
 function queryCmp(a: Any, b: Any, expectedValues: number[]): boolean {
   return ensureArray(a).some(
-    v => typeOf(v) === typeOf(b) && expectedValues.includes(compare(v, b))
+    v =>
+      (b === null && isNil(v) && expectedValues.includes(0)) ||
+      (typeOf(v) === typeOf(b) && expectedValues.includes(compare(v, b)))
   );
 }

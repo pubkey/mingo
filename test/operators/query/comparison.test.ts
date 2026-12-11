@@ -106,6 +106,36 @@ describe("operators/query/comparison", () => {
     expect(result).toEqual(data);
   });
 
+  describe("range comparisons with null", () => {
+    const docs = [
+      { id: "todo1", note: "x", nested: { b: "x" }, items: [{ s: "x" }] },
+      { id: "todo2", items: [{}] },
+      { id: "todo3", note: "y", nested: { b: null }, items: [{ s: null }] },
+      { id: "todo4", note: null, nested: {}, items: [{ s: "y" }] }
+    ];
+    const cases: [AnyObject, string[]][] = [
+      [{ note: { $gte: null } }, ["todo2", "todo4"]],
+      [{ note: { $lte: null } }, ["todo2", "todo4"]],
+      [{ note: { $gt: null } }, []],
+      [{ note: { $lt: null } }, []],
+      [{ "nested.b": { $gte: null } }, ["todo2", "todo3", "todo4"]],
+      [{ "nested.b": { $lte: null } }, ["todo2", "todo3", "todo4"]],
+      [
+        { $or: [{ note: { $gte: null } }, { note: "y" }] },
+        ["todo2", "todo3", "todo4"]
+      ],
+      [{ note: { $not: { $lte: null } } }, ["todo1", "todo3"]],
+      [{ items: { $elemMatch: { s: { $gte: null } } } }, ["todo2", "todo3"]],
+      [{ $nor: [{ note: { $gte: null } }] }, ["todo1", "todo3"]]
+    ];
+    it.each(cases)("matches %j", (selector, expected) => {
+      const query = new Query(selector, DEFAULT_OPTS);
+      expect(docs.filter(doc => query.test(doc)).map(doc => doc.id)).toEqual(
+        expected
+      );
+    });
+  });
+
   describe("$mod", () => {
     // https://www.mongodb.com/docs/manual/reference/operator/query/mod/
     // only numeric field values (or numeric array elements) can match.
